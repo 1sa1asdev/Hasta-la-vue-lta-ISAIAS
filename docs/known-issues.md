@@ -8,9 +8,9 @@ An issue is **critical** if the app cannot be reached, login does not work, data
 
 | Issue | Impact | Status |
 | --- | --- | --- |
-| [#220](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/220) Seeded test accounts use a known password on staging | Outsiders can log in, including as editor | Open |
-| [#221](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/221) Staging loses all data when the containers restart | Anything users create disappears | Open |
-| [#222](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/222) The public tour list exposes users' email addresses | Anyone can collect the addresses without logging in | Open |
+| [#220](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/220) Seeded test accounts use a known password on staging | Outsiders can log in, including as editor | Fixed in code in PR [#224](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/224), waiting for review. Staging stays open until the Azure owner sets the `seed-password` secret. |
+| [#221](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/221) Staging loses all data when the containers restart | Anything users create disappears | Open. Needs a team decision (managed databases or persistent volumes) and Azure access. |
+| [#222](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/222) The public tour list exposes users' email addresses | Anyone can collect the addresses without logging in | Fixed in PR [#225](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/225), waiting for review. |
 
 ## Issues we release v1.0 with
 
