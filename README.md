@@ -103,7 +103,7 @@ flowchart LR
     end
 
     A -->|"Content requests (when configured)"| C["Contentful CMS"]
-    C -->|"Webhook (when configured)"| K
+    C -->|"Webhook (when configured)"| A
     A -->|"Image metadata"| F["Azure Function: process-image"]
 
     G["GitHub Actions"] -->|"Build and publish images"| R["GHCR"]
@@ -115,7 +115,8 @@ flowchart LR
 In Azure staging, the Vue client, Express API, PostgreSQL and MongoDB run as four containers in one Azure Container App in Sweden Central.
 Contentful is an external CMS accessed by the API when configured, while image processing runs in a separate Azure Function.
 Locally, Docker Compose runs the four containers with persistent database volumes, and the image function runs separately when needed.
-In staging, the databases have no persistent volumes and the Container App scales between zero and one replica, while GitHub Actions publishes images to GHCR and deploys the application and function through separate jobs on pushes to `main`.
+In staging, the databases have no persistent volumes and the Container App scales between zero and one replica.
+GitHub Actions publishes the images to GHCR and deploys the application and the function in separate jobs on pushes to `main`.
 The architecture decisions are documented in [docs/decisions/](docs/decisions/).
 
 ## Deployment
@@ -126,22 +127,15 @@ The staging application is available at:
 
 <https://hasta-la-vue-lta-staging.wittycliff-f2acc780.swedencentral.azurecontainerapps.io>
 
-The deployed images use commit `a442f8292e614e17120687f535f2e9e7446a14cb`, matching `origin/main`.
+The deployed images use the latest commit on `main`. The `sha` field in the health response shows which commit is running.
 
 ```bash
 curl https://hasta-la-vue-lta-staging.wittycliff-f2acc780.swedencentral.azurecontainerapps.io/api/health
 ```
-
-Expected response from the currently deployed revision:
+Example response (the `sha` is the running commit):
 
 ```json
-{
-  "ok": true,
-  "version": "1.4.2",
-  "sha": "a442f8292e614e17120687f535f2e9e7446a14cb",
-  "postgres": "ok",
-  "mongodb": "ok"
-}
+{"ok":true,"version":"1.4.2","sha":"41e28c24eaf53fc2c9f26cf558c4d1ec9bc035de","postgres":"ok","mongodb":"ok"}
 ```
 
 Startup logs from the staging database seed and migration include:
@@ -174,8 +168,8 @@ The frontend is built with a multi-stage Dockerfile (`client/Dockerfile`):
 Node 22 Alpine builds the assets, and Nginx 1.27 Alpine serves them.
 Nginx also proxies `/api/` and `/graphql` to the `api` service.
 
-| Image                   | Size    |
-| ----------------------- | ------- |
+| Image                   | Size  |
+| ----------------------- | ----- |
 | hasta-la-vue-lta-client | 73.8 MB |
 
 Measured with `docker images` on 2026-10-19.
@@ -184,9 +178,9 @@ Measured with `docker images` on 2026-10-19.
 
 This section collects the M5 evidence (B1–B7). Details about the test suite are in [docs/testing.md](docs/testing.md), and details about the CI jobs are in [docs/pipeline.md](docs/pipeline.md).
 
-| Query                                                           | Database queries before | Database queries after |
-| --------------------------------------------------------------- | ----------------------: | ---------------------: |
-| `Tours` (`tours(limit: 50)` with `user`, `guide`, `photoCount`) |                     138 |                      4 |
+| Query | Database queries before | Database queries after |
+| --- | ---: | ---: |
+| `Tours` (`tours(limit: 50)` with `user`, `guide`, `photoCount`) | 138 | 4 |
 
 ### B1 urql cache behavior
 
@@ -216,10 +210,10 @@ To reproduce: create a throwaway branch, remove a field from `schema.js` that a 
 
 ### B3 Views using `useQuery`
 
-| View                              | Generated document                        | Query                |
-| --------------------------------- | ----------------------------------------- | -------------------- |
-| `client/src/views/ToursView.vue`  | `TOURS_QUERY` in `client/src/queries.ts`  | `Tours($limit: Int)` |
-| `client/src/views/GuidesView.vue` | `GUIDES_QUERY` in `client/src/queries.ts` | `Guides`             |
+| View | Generated document | Query |
+| --- | --- | --- |
+| `client/src/views/ToursView.vue` | `TOURS_QUERY` in `client/src/queries.ts` | `Tours($limit: Int)` |
+| `client/src/views/GuidesView.vue` | `GUIDES_QUERY` in `client/src/queries.ts` | `Guides` |
 
 `HomeView.vue` also uses `useQuery`, with `HomeDocument`. Each view has a test that mocks `@urql/vue` (`*View.useQuery.test.ts`).
 
@@ -349,13 +343,13 @@ docker compose exec postgres psql -U utpost -d utpost \
 
 #### Before DataLoader
 
-| SQL operation                       | Observed queries |
-| ----------------------------------- | ---------------: |
-| Fetch tours                         |                1 |
-| Fetch each tour's user              |               50 |
-| Fetch guides for tours with a guide |               37 |
-| Count photos for each tour          |               50 |
-| **Observed total**                  |          **138** |
+| SQL operation | Observed queries |
+|---|---:|
+| Fetch tours | 1 |
+| Fetch each tour's user | 50 |
+| Fetch guides for tours with a guide | 37 |
+| Count photos for each tour | 50 |
+| **Observed total** | **138** |
 
 Calculation: `1 + 50 + 37 + 50 = 138`.
 
@@ -365,13 +359,13 @@ The repeated per-tour lookups for users, guides, and photo counts demonstrate th
 
 The same query was run again after seeding with `docker compose exec api npm run seed`. The response returned 50 tours, and `extensions.databasfragor` was **4**.
 
-| SQL operation                       | Observed queries |
-| ----------------------------------- | ---------------: |
-| Fetch tours                         |                1 |
-| Fetch the tours' users              |                1 |
-| Fetch guides for tours with a guide |                1 |
-| Fetch photos for the photo counts   |                1 |
-| **Observed total**                  |            **4** |
+| SQL operation | Observed queries |
+|---|---:|
+| Fetch tours | 1 |
+| Fetch the tours' users | 1 |
+| Fetch guides for tours with a guide | 1 |
+| Fetch photos for the photo counts | 1 |
+| **Observed total** | **4** |
 
 Calculation: `1 + 1 + 1 + 1 = 4`.
 
@@ -413,7 +407,7 @@ The integration tests in `api/src/graphql/server.test.js` use `yoga.fetch` again
 
 N+1 regression test: **`begränsar antalet databasfrågor med DataLoader`**. It asserts that `extensions.databasfragor` is at most 4.
 
-| Condition                                          | `extensions.databasfragor` | Test result                                         |
-| -------------------------------------------------- | -------------------------: | --------------------------------------------------- |
-| DataLoader enabled                                 |                          4 | passed                                              |
-| `user` loader disconnected (one query per user ID) |                         15 | failed: `expected 15 to be less than or equal to 4` |
+| Condition | `extensions.databasfragor` | Test result |
+| --- | ---: | --- |
+| DataLoader enabled | 4 | passed |
+| `user` loader disconnected (one query per user ID) | 15 | failed: `expected 15 to be less than or equal to 4` |
