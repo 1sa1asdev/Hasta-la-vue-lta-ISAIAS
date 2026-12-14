@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db/client.js';
-import { requireUser, publicUser } from '../lib/auth.js';
+import { requireUser, publicAuthor } from '../lib/auth.js';
 import { validate } from '../lib/validate.js';
 import { createTourSchema, idParam } from '../lib/schemas.js';
 import { wrap } from '../lib/wrap.js';
@@ -27,8 +27,8 @@ toursRouter.get('/', wrap(async (req, res) => {
       : { rows: [] };
     const photos = await pool.query('select * from photos where tour_id = $1', [tour.id]);
     const logs = await pool.query('select * from tour_logs where tour_id = $1 order by recorded_at', [tour.id]);
-    // M8: publicUser – raden innehåller password_hash och får aldrig skickas ut.
-    out.push({ ...tour, user: user.rows[0] ? publicUser(user.rows[0]) : null, guide: guide.rows[0] || null, photos: photos.rows, logs: logs.rows });
+    // Raden innehåller password_hash och e-post. Svaret är publikt, så bara publicAuthor (id och namn) skickas ut.
+    out.push({ ...tour, user: user.rows[0] ? publicAuthor(user.rows[0]) : null, guide: guide.rows[0] || null, photos: photos.rows, logs: logs.rows });
   }
 
   res.json(out);
