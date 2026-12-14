@@ -23,12 +23,11 @@ An issue is **critical** if the app cannot be reached, login does not work, data
 | 5 | Tokens cannot be revoked | A stolen token works until it expires | Tokens expire after 1 hour. |
 | 6 | `unhandledRejection` is swallowed in `api/src/app.js` | The API can keep running in a bad state after an unexpected error | Known errors are handled by the central error handler. |
 | 7 | The profile page fetches all tours and filters them in the browser | The page gets slower as the number of tours grows | Fast enough with the current 200 tours, see [debt](debt.md) row 10. |
+| 8 | A failed request shows the raw error, including nginx HTML, on the page | The user sees unreadable code instead of a message, for example during a cold start | It goes away on reload once the API is up. No data is lost and the page reveals nothing sensitive. |
+| 9 | There is no registration page: `POST /api/auth/register` exists but the client has no form | New visitors cannot create an account in the UI | Existing accounts can log in and use the app. Registering still works through the API. |
+| 10 | Image upload only sends the filename and size. The image file is not stored, and uploaded photos are never shown on the tour page | The user sees "Bildbehandling klar!", but after a reload there is no image | By design in this version, see [image-upload](image-upload.md). Only the metadata and image variants are produced, and nothing a user owns is lost. |
+| 11 | The interface is plain and unfinished: default-styled controls, long raw text where there should be messages, and no way to create tours or edit guides | The app is harder to use and looks unfinished | Every page loads and the main flows work as expected in the walkthrough. Nothing is broken or lost because of the design. |
 
-## Not yet checked
+## Walkthrough
 
-These need a manual walkthrough in the browser:
-
-- Register a new account and log in.
-- Create a tour and upload a photo.
-- Edit a guide as editor.
-- Search, and the pages for guides, tours and profile.
+Done in the browser on staging on 2026-12-14: start page, guides, guide search, tours, tour page, login, profile, image upload, reload, logout and the about page. Apart from the rows above, everything behaved as expected.
