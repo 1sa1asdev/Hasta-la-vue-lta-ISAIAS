@@ -1,6 +1,6 @@
 # Known issues
 
-Checked on 2026-12-14 against staging, commit `41e28c2`. The critical table was updated on 2026-12-15 (staging on commit `27b2393`).
+Checked on 2026-12-14 against staging, commit `41e28c2`. The critical table was updated on 2026-12-15 (staging on commit `4650bcd`).
 
 An issue is **critical** if the app cannot be reached, login does not work, data is lost, or a known vulnerability is open. Critical issues get their own GitHub issue and PR before v1.0.
 
@@ -8,7 +8,7 @@ An issue is **critical** if the app cannot be reached, login does not work, data
 
 | Issue | Impact | Status |
 | --- | --- | --- |
-| [#220](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/220) Seeded test accounts use a known password on staging | Outsiders can log in, including as editor | Still open on staging. PR [#224](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/224) added `SEED_PASSWORD`, but we could not set the Azure secret (our account is refused when it joins the environment). PR [#228](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/228) makes the seed use a random password when `SEED_ON_START=1`, which needs no Azure change. Waiting for review and deploy. Check after the deploy: the old password returns 401. |
+| [#220](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/220) Seeded test accounts use a known password on staging | Outsiders can log in, including as editor | Fixed and verified. PR [#224](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/224) added `SEED_PASSWORD`, but we could not set the Azure secret (our account is refused when it joins the environment). PR [#228](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/228) makes the seed use a random password when `SEED_ON_START=1`, which needs no Azure change. On staging (commit `4650bcd`) the old password returns 401. |
 | [#221](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/221) Staging loses all data when the containers restart | Anything users create disappears | Open. Needs a team decision (managed databases or persistent volumes) and a change in Azure that only the subscription owner can make. The demo account made through the API is lost on a restart too. |
 | [#222](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/222) The public tour list exposes users' email addresses | Anyone can collect the addresses without logging in | Fixed and verified. PR [#225](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/225) is merged, and `/api/tours` on staging returns no email addresses. |
 
@@ -22,7 +22,7 @@ An issue is **critical** if the app cannot be reached, login does not work, data
 | 4 | Failed logins and 401/403 responses are not logged | We do not notice an attack | Access control does not depend on logging. |
 | 5 | Tokens cannot be revoked | A stolen token works until it expires | Tokens expire after 1 hour. |
 | 6 | `unhandledRejection` is swallowed in `api/src/app.js` | The API can keep running in a bad state after an unexpected error | Known errors are handled by the central error handler. |
-| 7 | The profile page fetches all tours and filters them in the browser | The page gets slower as the number of tours grows | Fast enough with the current 200 tours, see [debt](debt.md) row 10. |
+| 7 | The profile page asks for the tour list, which returns only the 50 newest tours in the app (`api/src/routes/tours.js`), and filters those in the browser | "Mina turer" and its count miss your older tours if they are not among the 50 newest of all tours | No data is lost: the tours are still stored and open on their own pages. The fix is to filter on the server, see [debt](debt.md) row 10. |
 | 8 | A failed request shows the raw error, including nginx HTML, on the page | The user sees unreadable code instead of a message, for example during a cold start | It goes away on reload once the API is up. No data is lost and the page reveals nothing sensitive. |
 | 9 | There is no registration page: `POST /api/auth/register` exists but the client has no form | New visitors cannot create an account in the UI | Existing accounts can log in and use the app. Registering still works through the API. On staging the seeded accounts have a random password (once #228 is deployed), so a user registers an account through the API first. |
 | 10 | Image upload only sends the filename and size. The image file is not stored, and uploaded photos are never shown on the tour page | The user sees "Bildbehandling klar!", but after a reload there is no image | By design in this version, see [image-upload](image-upload.md). Only the metadata and image variants are produced, and nothing a user owns is lost. |
