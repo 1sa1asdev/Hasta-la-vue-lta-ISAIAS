@@ -109,6 +109,21 @@ describe('A07 Authentication Failures – inloggningen', () => {
   });
 });
 
+describe('A01 Broken Access Control – publika svar läcker inga e-postadresser', () => {
+  it('GET /api/tours utan token innehåller varken e-postadresser eller roller', async () => {
+    const res = await api('/api/tours');
+    expect(res.status).toBe(200);
+    const turer = await res.json();
+    expect(turer.length).toBeGreaterThan(0);
+    const text = JSON.stringify(turer);
+    expect(text).not.toMatch(/"email"/);
+    expect(text).not.toMatch(/@/);
+    expect(text).not.toMatch(/"role"/);
+    // Namnet visas fortfarande, så turlistan kan säga vem som gick turen.
+    expect(turer[0].user.display_name).toBeTruthy();
+  });
+});
+
 describe('A01 Broken Access Control – vems tur är det?', () => {
   it('DELETE /api/tours/:id utan token ger 401 och turen finns kvar', async () => {
     const res = await api('/api/tours/1', { method: 'DELETE' });
