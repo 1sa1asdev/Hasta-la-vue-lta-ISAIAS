@@ -90,13 +90,13 @@ start (`MIGRATE_LOGS_ON_START=1`) to rebuild it from Postgres. MongoDB can
 therefore stay a container without a volume. The seed already runs only when
 `users` is empty, so it would not overwrite data once Postgres persists.
 
-**Options.** Our budget for persistence is 0 €.
+**Options.** Prices below have not been checked against the Azure price list.
 
 | Option | Cost | Assessment |
 |---|---|---|
-| Managed Postgres on a free plan outside Azure (e.g. Neon) | 0 € | Preferred. Durable, plain connection string, only the `database-url` secret changes. Adds a second provider, free-plan limits, and network latency per query, which makes the N+1 queries in `GET /api/tours` (debt row 10) noticeably slower. |
-| Azure Files volume for the Postgres container | A few cents per month, not 0 € | Microsoft advises against databases on Azure Files. Postgres needs special SMB mount options, and during a deploy two revisions can briefly write to the same data directory and corrupt it. |
-| Azure Database for PostgreSQL Flexible Server | About 13–15 €/month (B1ms) | No permanent free tier on our Pay-As-You-Go subscription. |
+| Managed Postgres on a free plan outside Azure (e.g. Neon) | Free plan | Preferred. Durable, plain connection string, only the `database-url` secret changes. Adds a second provider, free-plan limits, and network latency per query, which makes the N+1 queries in `GET /api/tours` (debt row 10) noticeably slower. |
+| Azure Files volume for the Postgres container | Small monthly cost | Microsoft advises against databases on Azure Files. Postgres needs special SMB mount options, and during a deploy two revisions can briefly write to the same data directory and corrupt it. |
+| Azure Database for PostgreSQL Flexible Server | Monthly cost, not checked | No permanent free tier on our Pay-As-You-Go subscription. |
 
 **Notes for whoever fixes it.**
 
