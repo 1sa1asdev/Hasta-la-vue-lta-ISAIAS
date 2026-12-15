@@ -26,7 +26,7 @@ curl -X POST http://localhost:3001/graphql -H "Content-Type: application/json" -
                                                # {"data":{"__typename":"Query"}}
 ```
 
-Log in with any seeded user and the password `hemligt123`. The emails are random on each seed, so list them with:
+Log in with any seeded user and the password `hemligt123`. This default is for local development and CI only, because it is public in this repository: any environment reachable from outside sets its own `SEED_PASSWORD` (on Azure staging it is a Container Apps secret, so ask the team for it). The emails are random on each seed, so list them with:
 
 ```bash
 docker compose exec postgres psql -U utpost -tAc "select email from users limit 5"
@@ -66,6 +66,27 @@ The API reads `JWT_SECRET` only from the environment; no secret is stored in the
 
 The application is then available at <http://localhost:3001> and the API at <http://localhost:4000>. The Vite dev server proxies `/api` and `/graphql` to the API.
 
+Photo upload calls the image function. Without it the API answers 502 when you upload an image; everything else works. To run it you need [Azure Functions Core Tools](https://learn.microsoft.com/azure/azure-functions/functions-run-local):
+
+```bash
+cd functions
+cp local.settings.example.json local.settings.json
+npm install
+npm start
+```
+
+### Secrets
+
+Secrets are never committed. Each environment has its own:
+
+| Where | What | How to get it |
+| --- | --- | --- |
+| Local `.env` (untracked) | `JWT_SECRET` and optional CMS tokens | Copy `.env.example`. Generate `JWT_SECRET` with `openssl rand -hex 32`. Contentful tokens come from the Contentful space; without them the CMS is switched off and the app still runs. |
+| Azure Container Apps secrets | JWT secret, database URLs and password, image function key | Created by `infra/azure/skapa-staging.sh`, listed in `infra/azure/staging.yaml`. Only the Azure owner (resource group `utpost-maria-rios-rg`) can read or change them, so ask them. |
+| GitHub repository variables | `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`, `AZURE_APP`, `AZURE_RG`, `AZURE_URL`, `AZURE_FUNCTION_APP` | Settings → Secrets and variables → Actions → Variables. The pipeline logs in to Azure with OIDC, so no Azure password is stored in GitHub. |
+
+To get your own copy of the Azure setup, see [docs/decisions/hosting.md](docs/decisions/hosting.md).
+
 ## GraphQL client
 
 The Vue client now uses [`@urql/vue`](./client/src/urql.ts) instead of the previous hand-written `graphql()` fetch helper. The URQL client is registered with Vue in [`client/src/main.js`](./client/src/main.js), sends operations to `/graphql`, and uses the `cacheExchange` and `fetchExchange`. Requests use `POST` because `preferGetMethod` is disabled.
@@ -89,6 +110,23 @@ Commit messages and branch names are used as suggestions. See [`tools/pr-builder
 - `api/` – Express + GraphQL Yoga, with Postgres (Drizzle) and MongoDB
 - `client/` – Vue 3 + Vite, using URQL for GraphQL data
 - `shared/` – Shared TypeScript types for the API and client.
+- `functions/` – The Azure Function `process-image` that makes the image variants.
+- `infra/azure/` – Scripts and the Container Apps configuration for Azure staging.
+- `docs/` – Documentation, see below.
+
+## Documentation
+
+| Document | What it covers |
+| --- | --- |
+| [docs/decisions/](docs/decisions/) | Why we chose our API style, CMS, database, hosting, rendering, serverless and AI review setup |
+| [docs/pipeline.md](docs/pipeline.md) | The CI/CD jobs and how to read a failure |
+| [docs/security.md](docs/security.md) | Threat model, fixed vulnerabilities and known limits |
+| [docs/testing.md](docs/testing.md) | The test suites and how to run them |
+| [docs/debt.md](docs/debt.md) | Technical debt |
+| [docs/performance.md](docs/performance.md) | Performance measurements |
+| [docs/image-upload.md](docs/image-upload.md) | How the image upload works |
+| [docs/ai-in-pipeline.md](docs/ai-in-pipeline.md) | The AI review in the pipeline |
+| [docs/deployments/](docs/deployments/) | Deployment records |
 
 ## Arkitektur
 
@@ -151,6 +189,16 @@ boot: log migration verified
 ```
 
 The Container App scales from zero to one replica. The first request after an idle period starts the API, client, PostgreSQL, and MongoDB containers; see [docs/decisions/hosting.md](docs/decisions/hosting.md) for the staging consequences and startup evidence.
+
+### How a change reaches the cloud
+
+1. Open a pull request against `main`. CI runs quality, build, integration, security and performance checks, and builds the images.
+2. Merge the pull request once the checks are green.
+3. On every push to `main`, CI publishes the API and client images to GHCR and updates the two containers in the Azure Container App.
+4. CI then calls `/api/health` until the `sha` matches the pushed commit, so a green deploy means that commit is running.
+5. In parallel, CI deploys `functions/` to the Azure Function and smoke-tests it.
+
+The jobs are described in [docs/pipeline.md](docs/pipeline.md).
 
 ## Commands
 

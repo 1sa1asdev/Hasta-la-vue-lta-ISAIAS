@@ -17,6 +17,7 @@ IMAGE_CLIENT="ghcr.io/${OWNER_LC}-client:sha-${SHA:0:7}"
 # Hemligheterna skapas här och hamnar BARA i Azure (secrets). Skriv aldrig in dem i en fil.
 JWT_SECRET="$(openssl rand -hex 32)"
 DB_PASSWORD="$(openssl rand -hex 16)"
+SEED_PASSWORD="$(openssl rand -hex 12)"
 
 echo "→ containerapp-tillägget och leverantören Microsoft.App"
 az extension add --name containerapp --upgrade --only-show-errors
@@ -33,13 +34,13 @@ echo "→ appen ${APP} ur infra/azure/staging.yaml (api ${IMAGE_API}, client ${I
 TMP="$(mktemp)"
 sed -e "s|__LOCATION__|${LOC}|g" -e "s|__APP__|${APP}|g" -e "s|__RG__|${RG}|g" -e "s|__ENV_ID__|${ENV_ID}|g" \
     -e "s|__IMAGE_API__|${IMAGE_API}|g" -e "s|__IMAGE_CLIENT__|${IMAGE_CLIENT}|g" \
-    -e "s|__JWT_SECRET__|${JWT_SECRET}|g" -e "s|__DB_PASSWORD__|${DB_PASSWORD}|g" \
+    -e "s|__JWT_SECRET__|${JWT_SECRET}|g" -e "s|__DB_PASSWORD__|${DB_PASSWORD}|g" -e "s|__SEED_PASSWORD__|${SEED_PASSWORD}|g" \
     -e "s|__IMAGE_FUNCTION_URL__|${IMAGE_FUNCTION_URL}|g" \
     -e "s|__IMAGE_FUNCTION_KEY__|${IMAGE_FUNCTION_KEY}|g" \
     "$(dirname "$0")/staging.yaml" > "${TMP}"
 az containerapp create --resource-group "${RG}" --name "${APP}" --yaml "${TMP}" --output none
 rm -f "${TMP}"
-unset JWT_SECRET DB_PASSWORD
+unset JWT_SECRET DB_PASSWORD SEED_PASSWORD
 
 # Bildfunktionen (M7): URL som variabel, nyckeln som secret. Nyckeln läses ur Azure här och skrivs aldrig i en fil.
 # Funktionen skapas av infra/azure/skapa-funktion.sh – finns den inte hoppar vi över kopplingen.

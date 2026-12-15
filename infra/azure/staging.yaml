@@ -22,6 +22,8 @@ properties:
         value: __DB_PASSWORD__
       - name: image-function-key
         value: __IMAGE_FUNCTION_KEY__
+      - name: seed-password
+        value: __SEED_PASSWORD__
 
   template:
     containers:
@@ -44,6 +46,8 @@ properties:
             value: "4000"
           - name: SEED_ON_START
             value: "1"
+          - name: SEED_PASSWORD
+            secretRef: seed-password
           - name: MIGRATE_LOGS_ON_START
             value: "1"
           - name: DATABASE_URL
