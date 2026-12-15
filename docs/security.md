@@ -50,6 +50,7 @@ Every fix has a test in [`api/src/routes/routes.test.js`](../api/src/routes/rout
 | 6 | A01 | `PUT /api/guides/:id` lacked login and editor-role checks | [#153](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/153) | `PUT /api/guides/:id utan token ger 401, som medlem 403, som redaktör 200` |
 | 7 | A10 | `PUT /api/guides/:id` did not validate the guide data or numeric id | [#156](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/156) | `ogiltig indata ger 400 och guiden är oförändrad`, `ett id som inte är ett tal ger 400` |
 | 8 | A02 | `app.use(cors())` sent `Access-Control-Allow-Origin: *` on every response | [#156](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/156) | `en okänd origin får inte Access-Control-Allow-Origin: *`, `preflight från en okänd origin får inte tillåtas med *` |
+| 9 | A01 | `GET /api/tours` needs no login but returned every tour owner's email address and role | issue [#222](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/222) | `GET /api/tours utan token innehåller varken e-postadresser eller roller` |
 
 Notes on the evidence:
 - The red run before the fixes (9 red, 14 green of 23 tests) is in the [CI run for PR #151](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/actions/runs/43621048897/job/132526585959).

@@ -90,6 +90,35 @@ Commit messages and branch names are used as suggestions. See [`tools/pr-builder
 - `client/` – Vue 3 + Vite, using URQL for GraphQL data
 - `shared/` – Shared TypeScript types for the API and client.
 
+## Arkitektur
+
+```mermaid
+flowchart LR
+    B["Browser"] --> K
+
+    subgraph ACA["Azure Container Apps - staging"]
+        K["Client: Vue 3 + Nginx"] -->|"/api, /graphql"| A["API: Express + GraphQL Yoga"]
+        A --> P[("PostgreSQL 16")]
+        A --> M[("MongoDB 8.2")]
+    end
+
+    A -->|"Content requests (when configured)"| C["Contentful CMS"]
+    C -->|"Webhook (when configured)"| A
+    A -->|"Image metadata"| F["Azure Function: process-image"]
+
+    G["GitHub Actions"] -->|"Build and publish images"| R["GHCR"]
+    R -->|"API and client images"| ACA
+    G -->|"Deploy staging"| ACA
+    G -->|"Deploy function"| F
+```
+
+In Azure staging, the Vue client, Express API, PostgreSQL and MongoDB run as four containers in one Azure Container App in Sweden Central.
+Contentful is an external CMS accessed by the API when configured, while image processing runs in a separate Azure Function.
+Locally, Docker Compose runs the four containers with persistent database volumes, and the image function runs separately when needed.
+In staging, the databases have no persistent volumes and the Container App scales between zero and one replica.
+GitHub Actions publishes the images to GHCR and deploys the application and the function in separate jobs on pushes to `main`.
+The architecture decisions are documented in [docs/decisions/](docs/decisions/).
+
 ## Deployment
 
 ### Azure staging
@@ -98,15 +127,15 @@ The staging application is available at:
 
 <https://hasta-la-vue-lta-staging.wittycliff-f2acc780.swedencentral.azurecontainerapps.io>
 
-The deployed images use commit `a442f8292e614e17120687f535f2e9e7446a14cb`, matching `origin/main`.
+The deployed images use the latest commit on `main`. The `sha` field in the health response shows which commit is running.
 
 ```bash
 curl https://hasta-la-vue-lta-staging.wittycliff-f2acc780.swedencentral.azurecontainerapps.io/api/health
 ```
-Expected response from the currently deployed revision:
+Example response (the `sha` is the running commit):
 
 ```json
-{"ok":true,"version":"1.4.2","sha":"a442f8292e614e17120687f535f2e9e7446a14cb","postgres":"ok","mongodb":"ok"}
+{"ok":true,"version":"1.4.2","sha":"41e28c24eaf53fc2c9f26cf558c4d1ec9bc035de","postgres":"ok","mongodb":"ok"}
 ```
 
 Startup logs from the staging database seed and migration include:
