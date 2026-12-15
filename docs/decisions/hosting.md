@@ -59,6 +59,60 @@ The Azure staging configuration does not define equivalent persistent volumes. N
 
 The PostgreSQL and MongoDB containers start as part of the Container App revision. The API connects to these database services during startup. `SEED_ON_START=1` enables seed data to be loaded when the application starts.
 
+### Known issue: staging loses all data on restart
+
+**Status (2026-12-15):** accepted as a known issue for now and listed in
+`docs/known-issues.md`. Tracked in issue
+[#221](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/221),
+found while working on #213. The rest of this section describes what we
+would do next.
+
+**What happens.** The app scales to zero when idle (section 3). When the next
+request wakes it, Azure starts new containers with empty databases. The API
+sees an empty `users` table and seeds again (`api/src/boot.js`). Everything
+users created since the last start is gone: accounts made through
+`POST /api/auth/register`, tours, photos and guide edits. A new deploy has the
+same effect, since it creates a new revision.
+
+**Who is affected.** Only staging. Local development keeps its data in the
+Docker Compose volumes above, and no production environment exists
+(section 9). Staging holds seed data and test accounts, no real user data.
+
+**Working with it.** Treat staging data as temporary. For a demo, create the
+account and tours right before showing them, and expect them to be gone after
+the app has been idle (about 5 minutes) or redeployed.
+
+**What we would do next.** Give PostgreSQL durable storage. Only PostgreSQL needs it. It is the source
+of truth: users, guides, tours, measurement points and photos are written
+there. MongoDB only holds a copy: its `tours` collection is written only by
+`migrateLogs()` (`api/src/db/migrate-logs.js`), which the API runs at every
+start (`MIGRATE_LOGS_ON_START=1`) to rebuild it from Postgres. MongoDB can
+therefore stay a container without a volume. The seed already runs only when
+`users` is empty, so it would not overwrite data once Postgres persists.
+
+**Options.** Our budget for persistence is 0 €.
+
+| Option | Cost | Assessment |
+|---|---|---|
+| Managed Postgres on a free plan outside Azure (e.g. Neon) | 0 € | Preferred. Durable, plain connection string, only the `database-url` secret changes. Adds a second provider, free-plan limits, and network latency per query, which makes the N+1 queries in `GET /api/tours` (debt row 10) noticeably slower. |
+| Azure Files volume for the Postgres container | A few cents per month, not 0 € | Microsoft advises against databases on Azure Files. Postgres needs special SMB mount options, and during a deploy two revisions can briefly write to the same data directory and corrupt it. |
+| Azure Database for PostgreSQL Flexible Server | About 13–15 €/month (B1ms) | No permanent free tier on our Pay-As-You-Go subscription. |
+
+**Notes for whoever fixes it.**
+
+- The live Container App has CMS and image-function settings that are not in
+  `infra/azure/staging.yaml` (added by `cms-till-staging.sh` and
+  `skapa-staging.sh`). Re-applying `staging.yaml` to the existing app would
+  remove them, so change the live app instead (set the `database-url` secret
+  and remove the `postgres` container).
+- A Postgres outside the Container App can close idle connections. Add a
+  `pool.on('error', …)` handler in `api/src/db/client.js` first, otherwise
+  `pg` crashes the API on a closed idle connection.
+- Only the Azure subscription owner can change secrets in
+  `utpost-maria-rios-rg`.
+- Verify by creating a tour, leaving the app idle until it has scaled to zero,
+  and fetching the tour again.
+
 ## 5. Secrets and authentication
 
 The staging configuration uses Azure Container Apps secrets for:
@@ -139,6 +193,7 @@ Staging is configured for low-cost development and verification:
 - `SEED_ON_START=1` allows seed data to be loaded when the application starts.
 - No persistent Azure volume is configured for the database containers.
   Database data must therefore be treated as ephemeral and may be lost when containers are recreated.
+  This is an accepted known issue for staging, see section 4.
 
 For production, this architecture should be reviewed before launch. Production
 should use durable managed database services or explicitly configured persistent
