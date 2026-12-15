@@ -7,6 +7,9 @@ const DIFFICULTY = ['lätt', 'medel', 'svår'];
 const FIRST = ['Anna', 'Erik', 'Sara', 'Johan', 'Maria', 'Ali', 'Nina', 'Oskar', 'Lisa', 'Pontus', 'Ida', 'Hassan'];
 const LAST = ['Berg', 'Lind', 'Ek', 'Nord', 'Sund', 'Holm', 'Falk', 'Ahlgren', 'Osman', 'Waller', 'Ryd', 'Kvist'];
 
+// Local development and CI only. Staging sets SEED_PASSWORD, see infra/azure/staging.yaml.
+const SEED_PASSWORD = process.env.SEED_PASSWORD || 'hemligt123';
+
 // A fixed seed gives every developer the same guides, titles and slugs. The CMS migration finds
 // guides by slug (api/src/cms/migrateGuides.js), so a random seed would create duplicates.
 const SEED = 20261124;
@@ -48,16 +51,18 @@ export const seedDatabase = async () => {
   }
 
   // M8: lösenord lagras som scrypt:<salt>:<hash> (lib/password.js), aldrig i klartext.
-  // Två fasta testkonton, resten slumpas. Lösenordet är hemligt123 för alla:
+  // Två fasta testkonton, resten slumpas. Alla får samma lösenord:
   //   redaktor@utpost.se – role editor (id 1)
   //   medlem@utpost.se   – role member (id 2)
+  // SEED_PASSWORD sätts i varje miljö som är nåbar utifrån (Azure staging: en hemlighet).
+  // Utan variabel används ett lokalt värde som står öppet i repot och därför aldrig får gälla i molnet.
   const userIds = [];
   for (let i = 0; i < 12; i++) {
     const name = i === 0 ? 'Redaktör Test' : i === 1 ? 'Medlem Test' : `${pick(FIRST)} ${pick(LAST)}`;
     const email =
       i === 0 ? 'redaktor@utpost.se' : i === 1 ? 'medlem@utpost.se' : `${name.toLowerCase().replace(' ', '.')}${i}@example.com`;
     // Ett nytt salt per användare, så samma lösenord ger olika hash.
-    const passwordHash = await hashPassword('hemligt123');
+    const passwordHash = await hashPassword(SEED_PASSWORD);
     const res = await pool.query(
       `insert into users (email, password_hash, display_name, role) values ($1,$2,$3,$4) returning id`,
       [email, passwordHash, name, i === 0 ? 'editor' : 'member'],

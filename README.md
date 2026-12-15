@@ -26,7 +26,7 @@ curl -X POST http://localhost:3001/graphql -H "Content-Type: application/json" -
                                                # {"data":{"__typename":"Query"}}
 ```
 
-Log in with any seeded user and the password `hemligt123`. The emails are random on each seed, so list them with:
+Log in with any seeded user and the password `hemligt123`. This default is for local development and CI only, because it is public in this repository: any environment reachable from outside sets its own `SEED_PASSWORD` (on Azure staging it is a Container Apps secret, so ask the team for it). The emails are random on each seed, so list them with:
 
 ```bash
 docker compose exec postgres psql -U utpost -tAc "select email from users limit 5"
