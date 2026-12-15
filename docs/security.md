@@ -11,6 +11,7 @@ The list below follows the OWASP Top 10 (2025). Each category has a short explan
 - Passwords are never stored. `users.password_hash` holds `scrypt:<salt>:<hash>`, produced by [`lib/password.js`](../api/src/lib/password.js) with Node's built-in scrypt (N = 2^17, r = 8, p = 1, a random 16 byte salt per user, as recommended by the OWASP Password Storage Cheat Sheet).
 - Comparison uses `timingSafeEqual`. When the email is unknown, the server still computes a hash against a dummy value, so "unknown email" and "wrong password" take equally long and return the same 401 response.
 - Before the fix (PR #151) passwords were stored as `plaintext:<password>` and the API returned the whole user row, including `password_hash`. API responses now go through `publicUser` and never contain the hash.
+- Seeded test accounts (including the editor `redaktor@utpost.se`) get the password from `SEED_PASSWORD`. Without it the seed falls back to a local default that is public in the repository, so Azure staging sets it as a secret (`seed-password`). Before issue #220 staging used the public default.
 - Registration requires a password of at least 8 characters (`registerSchema` in [`lib/schemas.js`](../api/src/lib/schemas.js)).
 
 ### Tokens
@@ -49,6 +50,7 @@ Every fix has a test in [`api/src/routes/routes.test.js`](../api/src/routes/rout
 | 6 | A01 | `PUT /api/guides/:id` lacked login and editor-role checks | [#153](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/153) | `PUT /api/guides/:id utan token ger 401, som medlem 403, som redaktör 200` |
 | 7 | A10 | `PUT /api/guides/:id` did not validate the guide data or numeric id | [#156](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/156) | `ogiltig indata ger 400 och guiden är oförändrad`, `ett id som inte är ett tal ger 400` |
 | 8 | A02 | `app.use(cors())` sent `Access-Control-Allow-Origin: *` on every response | [#156](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/156) | `en okänd origin får inte Access-Control-Allow-Origin: *`, `preflight från en okänd origin får inte tillåtas med *` |
+| 9 | A01 | `GET /api/tours` needs no login but returned every tour owner's email address and role | issue [#222](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/issues/222) | `GET /api/tours utan token innehåller varken e-postadresser eller roller` |
 
 Notes on the evidence:
 - The red run before the fixes (9 red, 14 green of 23 tests) is in the [CI run for PR #151](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/actions/runs/43621048897/job/132526585959).

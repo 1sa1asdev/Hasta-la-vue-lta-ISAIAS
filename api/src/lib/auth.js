@@ -19,6 +19,12 @@ export const publicUser = (row) => ({
   created_at: row.created_at,
 });
 
+// Det som får visas för alla, även utan inloggning, om den som ägde en tur. Aldrig e-post eller roll.
+export const publicAuthor = (row) => ({
+  id: row.id,
+  display_name: row.display_name,
+});
+
 // Skyddet sitter här, inte i klientens router. Utan giltig token: 401, och routen körs aldrig.
 // jwt.verify får bara godta HS256 – annars kan en token som säger "alg: none" gå igenom.
 export const requireUser = (req, res, next) => {
