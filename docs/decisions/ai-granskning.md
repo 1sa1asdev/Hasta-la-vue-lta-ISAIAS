@@ -1,32 +1,21 @@
-# Decision: AI Review Is a Suggestion, Not a Gate
+# Decision: AI review is a suggestion, not a gate
 
 **Date:** 2026-12-07
-**Status:** Accepted for M11
+**Status:** Accepted for M11; checked against `main`.
 
-**Decision:** The AI review comments on every pull request, and a human reads it. It may not block a merge, approve a PR, or change code. The job is never a required check.
+**Decision:** GitHub Actions may post AI review suggestions on first-party pull requests, but a human owns review and merge decisions. AI is not a required check, does not approve or merge, and must not be the sole security reviewer.
 
-## Context
+## Current workflow
 
-Today a teammate reviews every PR, and the pipeline already catches a lot without AI: tests (Integration), lint and type checks (Kvalitet), security scanning (Säkerhet), the performance budget (Prestanda) and the build (Bygg). The AI review only reads the diff in `client/src` and `api/src`. It does not see the rest of the repo, the PR description or our decisions.
+On `opened` and `synchronize`, the workflow reviews changes under `client/src` and `api/src`, excluding generated `client/src/gql` files. Fork PRs are skipped. Diffs over 1,500 lines and PRs without changes in those paths are skipped. Review errors do not fail the job; the workflow posts a comment explaining the result. The diff is sent to Anthropic, so authors must check it for sensitive material first. Details and evaluation are in `docs/ai-in-pipeline.md`.
 
-## Alternatives
-
-| | What we chose | What we rejected |
-|---|---|---|
-| What the step may do | Post one comment per push. A human decides what to do with it | Fail the PR when the model finds a problem (a required check) |
-| When the model is wrong | A human replies with the reason and moves on. Nothing is blocked | The author must fix a false alarm or wait for an override |
-| When the service is down or the key is gone | The comment says it was skipped. The job stays green (`continue-on-error`, exit 0) | The PR cannot merge until the service is back |
-| Cost for us | A few cents per review (about $0.01–0.03 so far), under a minute of waiting, and the time to read the comment | Same money, but also blocked PRs and time spent arguing with the model |
-
-## Rationale
-
-The evaluation in `docs/ai-in-pipeline.md` is small: of the three points, two were hits and one was a miss. The one real finding, a contrast ratio of 4.48:1 against the 4.5:1 limit, was correct and cheap to fix. The miss shows what the model cannot know: it never saw that tests were missing or how the data is spaced. Three points do not show that it is right often enough to stop a merge, and a wrong block costs more than a missed hint. As a suggestion it adds a cheap second pair of eyes, and a human still reviews everything.
-
-## What Would Make Us Change
-
-- A measured hit rate that stays high over many PRs (for example most findings correct over 20 or more reviews), with few false alarms. Then we could make the most serious category, such as security findings, a required check.
-- A real bug that the AI flagged and the human reviewer missed. That would show the comment deserves more weight.
+The small evaluation in that document found useful contrast feedback and missed context that a human reviewer caught. This supports a second opinion, not an automated merge decision.
 
 ## Consequences
 
-The author reads the AI comment before asking for review and answers each point. The human reviewer cannot assume the AI covered the PR: tests, design and anything outside the diff are still theirs to check. The diff, which can include source code, is sent to Anthropic (see `docs/ai-in-pipeline.md` for retention and training).
+Authors should answer or fix review points, and a teammate still reads the complete diff. The model sees only the configured code diff, not the whole repository, tests, or product intent. Skipped reviews provide no assurance.
+
+## Vad som hade fått oss att byta
+
+- Consider making a narrowly scoped finding category a required check only after at least 20 reviewed PRs show at least 90% verified precision and fewer than 5% false positives.
+- Re-evaluate the policy after a serious defect is missed by human review but correctly flagged by AI.
