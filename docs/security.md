@@ -11,7 +11,7 @@ The list below follows the OWASP Top 10 (2025). Each category has a short explan
 - Passwords are never stored. `users.password_hash` holds `scrypt:<salt>:<hash>`, produced by [`lib/password.js`](../api/src/lib/password.js) with Node's built-in scrypt (N = 2^17, r = 8, p = 1, a random 16 byte salt per user, as recommended by the OWASP Password Storage Cheat Sheet).
 - Comparison uses `timingSafeEqual`. When the email is unknown, the server still computes a hash against a dummy value, so "unknown email" and "wrong password" take equally long and return the same 401 response.
 - Before the fix (PR #151) passwords were stored as `plaintext:<password>` and the API returned the whole user row, including `password_hash`. API responses now go through `publicUser` and never contain the hash.
-- Seeded test accounts (including the editor `redaktor@utpost.se`) get the password from `SEED_PASSWORD`. Without it the seed falls back to a local default that is public in the repository, so Azure staging sets it as a secret (`seed-password`). Before issue #220 staging used the public default.
+- Seeded test accounts (including the editor `redaktor@utpost.se`) get the password from `SEED_PASSWORD`. Without it the seed uses a random password when `SEED_ON_START=1` (set only on Azure staging), so the public default never works in the cloud. The local default `hemligt123` is only used when neither variable is set (local development and CI). On staging, log in with an account made through `POST /api/auth/register`. Before issue #220 staging used the public default.
 - Registration requires a password of at least 8 characters (`registerSchema` in [`lib/schemas.js`](../api/src/lib/schemas.js)).
 
 ### Tokens
