@@ -122,6 +122,10 @@ Var och en fyller i sitt eget stycke med tre till fem PR:ar.
 
 ### Isaias
 
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
+### Isaias
+
+- [#41](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/41): rättade `elevationGain`, som räknade fel när en mätpunkt saknade höjd, och lade till ett regressionstest (skuld 16).
+- [#48](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/48): skrev komponenttester med Vue Testing Library för guidelistan, turlistan och turdetaljen, inklusive tomma svar och API-fel.
+- [#82](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/82): byggde klientens Docker-image i flera steg, med Nginx som serverar appen och skickar `/api/` och `/graphql` vidare till API:et.
+- [#148](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/148): lade till CI-jobbet som driftsätter Azure-funktionen med OIDC och röktestar den efter merge till `main`.
+- [#151](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/151): införde scrypt-hashade lösenord, tokens som går ut efter en timme och token i minnet i stället för `localStorage`.
