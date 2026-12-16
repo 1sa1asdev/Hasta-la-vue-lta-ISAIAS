@@ -104,23 +104,26 @@ Var och en fyller i sitt eget stycke med tre till fem PR:ar.
 
 ### Malena Rios
 
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
+- [#79](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/79): byggde GraphQL-API:et med GraphQL Yoga: schema, resolvers och en `createTour` som kräver inloggning.
+- [#84](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/84): lade till CI-jobbet som bygger Docker-images för API och klient och publicerar dem till GHCR från `main`.
+- [#115](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/115): satte upp staging i Azure Container Apps och automatisk driftsättning med OIDC från GitHub Actions.
+- [#176](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/176): bytte guidernas HTML mot Rich Text från Contentful och tog bort `v-html` ur klienten (skuld 3).
+- [#191](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/191): lade till CI-jobbet Prestanda, där Lighthouse stoppar en PR som går över prestandabudgeten.
 
 ### Negar Baharmand
 
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
+- [#43](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/43): byggde Pinia-storen för sessionen samt inloggningsvyn och sidhuvudet som använder den.
+- [#97](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/97): införde DataLoader i GraphQL, vilket sänkte databasfrågorna för 50 turer från 138 till 4.
+- [#101](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/101): skrev migreringen av turloggar från PostgreSQL till MongoDB, som kan köras om och kontrollerar antalet.
+- [#175](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/175): skrev skriptet som flyttar alla 40 guider till Contentful och gör om HTML till Rich Text.
+- [#225](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/225): rättade en kritisk brist: den öppna turlistan visar inte längre användarnas e-post och roll.
 
 ### Osman Said
-
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-- `<PR-länk>`: `<en rad om vad den gjorde>`
-
-### Isaias
+- [#12](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/12): satte upp CI med GitHub Actions, som kör lint, formatkontroll, tester och bygge på varje PR och på `main`.
+- [#66](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/66): containeriserade API:et och klienten med varsin Dockerfile, så att projektet blev enklare att köra.
+- [#153](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/153): införde validering på serversidan med Zod och central felhantering, så att ogiltig indata ger 400 och oväntade fel inte avslöjar interna detaljer.
+- [#206](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/206): anpassade och testade en AI-genererad höjdprofil för turer, bland annat för turer med en enda mätpunkt och för bättre tillgänglighet.
+- [#223](https://github.com/MariaMagdalenaRios/Hasta-la-vue-lta/pull/223): ritade arkitekturskissen i README, som visar hur klient, API, databaser, CMS, Azure-funktionen och CI/CD hänger ihop.
 
 ### Isaias
 
