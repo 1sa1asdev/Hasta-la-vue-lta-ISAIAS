@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { pool } from './client.js';
 import { createTables } from './migrate.js';
 import { hashPassword } from '../lib/password.js';
@@ -6,6 +7,21 @@ const REGIONS = ['Jämtland', 'Dalarna', 'Lappland', 'Bohuslän', 'Småland', 'S
 const DIFFICULTY = ['lätt', 'medel', 'svår'];
 const FIRST = ['Anna', 'Erik', 'Sara', 'Johan', 'Maria', 'Ali', 'Nina', 'Oskar', 'Lisa', 'Pontus', 'Ida', 'Hassan'];
 const LAST = ['Berg', 'Lind', 'Ek', 'Nord', 'Sund', 'Holm', 'Falk', 'Ahlgren', 'Osman', 'Waller', 'Ryd', 'Kvist'];
+
+// The password of the seeded accounts, in order of preference:
+// 1. SEED_PASSWORD, when the environment sets it (Azure staging: a Container Apps secret).
+// 2. A random one when SEED_ON_START=1. Only a deployed environment sets that variable, so the
+//    password that is public in this repository never works there, even if SEED_PASSWORD is missing.
+//    Nobody knows the random value; log in with an account made through POST /api/auth/register.
+// 3. 'hemligt123' for local development and CI.
+const seedPassword = () => {
+  if (process.env.SEED_PASSWORD) return process.env.SEED_PASSWORD;
+  if (process.env.SEED_ON_START === '1') {
+    console.log('seed: SEED_PASSWORD saknas – seedade konton får ett slumpat lösenord som ingen känner till');
+    return randomBytes(16).toString('hex');
+  }
+  return 'hemligt123';
+};
 
 // A fixed seed gives every developer the same guides, titles and slugs. The CMS migration finds
 // guides by slug (api/src/cms/migrateGuides.js), so a random seed would create duplicates.
@@ -48,16 +64,19 @@ export const seedDatabase = async () => {
   }
 
   // M8: lösenord lagras som scrypt:<salt>:<hash> (lib/password.js), aldrig i klartext.
-  // Två fasta testkonton, resten slumpas. Lösenordet är hemligt123 för alla:
+  // Två fasta testkonton, resten slumpas. Alla får samma lösenord:
   //   redaktor@utpost.se – role editor (id 1)
   //   medlem@utpost.se   – role member (id 2)
+  // SEED_PASSWORD sätts i varje miljö som är nåbar utifrån (Azure staging: en hemlighet).
+  // Utan variabel används ett lokalt värde som står öppet i repot och därför aldrig får gälla i molnet.
+  const password = seedPassword();
   const userIds = [];
   for (let i = 0; i < 12; i++) {
     const name = i === 0 ? 'Redaktör Test' : i === 1 ? 'Medlem Test' : `${pick(FIRST)} ${pick(LAST)}`;
     const email =
       i === 0 ? 'redaktor@utpost.se' : i === 1 ? 'medlem@utpost.se' : `${name.toLowerCase().replace(' ', '.')}${i}@example.com`;
     // Ett nytt salt per användare, så samma lösenord ger olika hash.
-    const passwordHash = await hashPassword('hemligt123');
+    const passwordHash = await hashPassword(password);
     const res = await pool.query(
       `insert into users (email, password_hash, display_name, role) values ($1,$2,$3,$4) returning id`,
       [email, passwordHash, name, i === 0 ? 'editor' : 'member'],
