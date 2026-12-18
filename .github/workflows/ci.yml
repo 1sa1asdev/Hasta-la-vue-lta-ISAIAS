@@ -41,6 +41,22 @@ jobs:
       - name: Test
         run: npm test
 
+  # VG: actionlint läser workflow-filerna och stoppar fel som annars syns först när ett jobb körs,
+  # till exempel ett jobb i needs: som inte finns, ett fel i ett ${{ }}-uttryck eller shellcheck-fel i run:.
+  actionlint:
+    name: Workflow-lint
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Låst version: Docker-imagen innehåller actionlint 1.7.12 och shellcheck, så resultatet ändras inte med runnern.
+      - name: actionlint
+        uses: docker://rhysd/actionlint:1.7.12
+        with:
+          args: -color
+
   build:
     name: Bygg
     runs-on: ubuntu-latest
@@ -249,7 +265,7 @@ jobs:
   image:
     name: Image
     runs-on: ubuntu-latest
-    needs: [quality, build, integration]
+    needs: [quality, build, integration, actionlint]
 
     permissions:
       contents: read
@@ -375,9 +391,11 @@ jobs:
             --resource-group "${{ vars.AZURE_RG }}" \
             --query properties.latestRevisionName -o tsv)
           echo "Azure revision: ${revision}"
-          echo "### Azure staging deploy" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Revision: \`${revision}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Commit: \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Azure staging deploy"
+            echo "- Revision: \`${revision}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   deploy-functions:
     name: Deploy → Azure Functions
@@ -464,7 +482,9 @@ jobs:
           fi
 
           echo "Smoke test OK: ${count} image variants returned."
-          echo "### Azure Functions deploy" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Function app: \`${{ vars.AZURE_FUNCTION_APP }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Commit: \`${GITHUB_SHA}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Variants: ${count}" >> "$GITHUB_STEP_SUMMARY"
+          {
+            echo "### Azure Functions deploy"
+            echo "- Function app: \`${{ vars.AZURE_FUNCTION_APP }}\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+            echo "- Variants: ${count}"
+          } >> "$GITHUB_STEP_SUMMARY"
